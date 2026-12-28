@@ -38,7 +38,9 @@ export const register = (game: Game): void => {
     ...philosophyCompleteRules(
       game.playerResearch,
       game.pendingEffects,
-      game.turn
+      game.turn,
+      game.players,
+      game.clients
     ),
     ...philosophyStartedRules(game.pendingEffects),
     ...processYield(

@@ -30,10 +30,11 @@ under `civ2-science:` ids, with Civ2's numbers from OpenCiv2's reconstruction of
 - **Research:** a city's research goes to its player, but not under Anarchy (`city_add_science`). A city in disorder
   still does its research, unlike in Civilization. `Rules/Research/ResearchMultiplier` multiplies it on the way
   (`lib/researchMultiplier` asks the game's rules for them all): here, by 2 for a person on Chieftain towards an advance
-  someone has discovered, Future Technology aside. civ2-city's doubles a computer player's that is behind in the space
+  someone has discovered (one nobody started with), Future Technology aside. civ2-city's doubles a computer player's that is behind in the space
   race.
 - **Philosophy:** the first civilization to learn it, by any means but starting with it, gets an advance free
   (`lib/philosophy`): the next they choose to research, or what they were researching, when their cities next add to it.
+  What a destroyed civilization knew is forgotten, so the next to learn Philosophy is the first again.
   It's saved as a `PendingEffect` under `RuleIds.PHILOSOPHY` until then. In a game from before this rule, nobody gets one
   once anyone knows Philosophy.
 - **Capture:** taking a city takes one of its owner's advances (never a Future Technology), chosen by the captor's

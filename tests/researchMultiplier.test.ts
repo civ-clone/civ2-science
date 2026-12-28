@@ -27,6 +27,8 @@ const setUp = (Level: typeof Warlord = Chieftain) => {
   const join = (computer: boolean = false): PlayerResearch => {
       const player = new Player(game.rules);
 
+      game.players.register(player);
+
       game.clients.register(
         computer ? new AIClient(player) : new Client(player)
       );
@@ -97,6 +99,29 @@ describe('research multiplier', (): void => {
     person.research(Advances.FutureTechnology);
 
     expect(added(person)).equal(3);
+  });
+
+  it('doubles nothing towards an advance someone started with, whoever gains it since', (): void => {
+    const { added, join } = setUp(),
+      person = join();
+
+    join(true).addAdvance(Advances.Alphabet, { starting: true });
+    join(true).addAdvance(Advances.Alphabet);
+    person.research(Advances.Alphabet);
+
+    expect(added(person)).equal(3);
+  });
+
+  it('doubles towards an advance only a destroyed civilization discovered', (): void => {
+    const { added, game, join } = setUp(),
+      person = join(),
+      destroyed = join(true);
+
+    destroyed.addAdvance(Advances.Alphabet);
+    game.players.unregister(destroyed.player());
+    person.research(Advances.Alphabet);
+
+    expect(added(person)).equal(6);
   });
 
   it('takes every rule that applies', (): void => {

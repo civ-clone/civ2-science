@@ -1,6 +1,7 @@
 import * as Advances from '../Advances';
 import { describe, it } from 'mocha';
 import AIClient from '@civ-clone/core-ai-client/AIClient';
+import Captured from '@civ-clone/core-city/Rules/Captured';
 import City from '@civ-clone/core-city/City';
 import Client from '@civ-clone/core-client/Client';
 import Complete from '@civ-clone/core-science/Rules/Complete';
@@ -14,6 +15,7 @@ import PlayerResearch from '@civ-clone/core-science/PlayerResearch';
 import ProcessYield from '@civ-clone/core-city/Rules/ProcessYield';
 import { Research } from '../Yields';
 import Started from '@civ-clone/core-science/Rules/Started';
+import Withheld from '@civ-clone/core-science/Rules/Withheld';
 import { advances } from '../data/advances';
 import { expect } from 'chai';
 import register from '../registerRules';
@@ -27,6 +29,8 @@ const setUp = (turn: number = 1) => {
 
   const join = (computer: boolean = false): PlayerResearch => {
       const player = new Player(game.rules);
+
+      game.players.register(player);
 
       game.clients.register(
         computer ? new AIClient(player) : new Client(player)
@@ -159,7 +163,7 @@ describe('Philosophy', (): void => {
     expect(game.pendingEffects.entries()).length(0);
   });
 
-  it('spends what a loaded game says is owed', (): void => {
+  it('spends one owed since before the rules were asked, as after a load', (): void => {
     const { game, join } = setUp(),
       first = join();
 
@@ -167,6 +171,98 @@ describe('Philosophy', (): void => {
     first.research(Advances.Alphabet);
 
     expect(first.completed(Advances.Alphabet)).true;
+  });
+
+  it('keeps what other cities add before the next choice is made', (): void => {
+    const { addsResearch, join } = setUp(),
+      first = join();
+
+    first.research(Advances.Philosophy);
+    first.cost().set(5);
+
+    [5, 7, 8].forEach((points) => addsResearch(first, points));
+
+    expect(first.completed(Advances.Philosophy)).true;
+    expect(first.progress().value()).equal(15);
+
+    first.research(Advances.Alphabet);
+
+    expect(first.completed(Advances.Alphabet)).true;
+    expect(first.progress().value()).equal(15);
+  });
+
+  it('is still owed when a rule withholds the advance', (): void => {
+    const { addsResearch, game, join } = setUp(),
+      first = join();
+    let withheld = true;
+
+    game.rules.register(new Withheld(new Effect((): boolean => withheld)));
+
+    first.addAdvance(Advances.Philosophy);
+    first.research(Advances.Alphabet);
+    addsResearch(first, 1);
+
+    expect(first.completed(Advances.Alphabet)).false;
+    expect(first.progress().value()).equal(1);
+    expect(game.pendingEffects.getByHandler(PHILOSOPHY)).length(1);
+
+    withheld = false;
+    addsResearch(first, 1);
+
+    expect(first.completed(Advances.Alphabet)).true;
+    expect(game.pendingEffects.entries()).length(0);
+  });
+
+  it('goes to the next to learn it once the only civilization that knew it is destroyed', (): void => {
+    const { game, join } = setUp(),
+      destroyed = join(true),
+      next = join();
+
+    destroyed.addAdvance(Advances.Philosophy);
+    game.players.unregister(destroyed.player());
+    next.addAdvance(Advances.Philosophy);
+
+    expect(game.pendingEffects.getByTarget(next)).length(1);
+  });
+
+  it('is forgotten with a person’s civilization only while another person plays', (): void => {
+    [
+      { others: [true], owed: 0 },
+      { others: [true, false], owed: 1 },
+    ].forEach(({ others, owed }) => {
+      const { game, join } = setUp(),
+        person = join(),
+        [next] = others.map((computer) => join(computer));
+
+      person.addAdvance(Advances.Philosophy);
+      game.players.unregister(person.player());
+      next.addAdvance(Advances.Philosophy);
+
+      expect(game.pendingEffects.getByTarget(next)).length(owed);
+    });
+  });
+
+  it('gives nothing for taking it with the last city of the only civilization that knew it', async (): Promise<void> => {
+    const { game, join } = setUp(),
+      captor = join(true),
+      loser = join(true);
+
+    loser.addAdvance(Advances.Philosophy);
+
+    const taken = game.rules.process(
+      Captured,
+      {} as City,
+      captor.player(),
+      loser.player(),
+      null
+    );
+
+    // As the `Lost` rules do, which run before the captor's choice is in.
+    game.players.unregister(loser.player());
+    await Promise.all(taken);
+
+    expect(captor.completed(Advances.Philosophy)).true;
+    expect(game.pendingEffects.getByTarget(captor)).length(0);
   });
 
   it('says so', (): void => {

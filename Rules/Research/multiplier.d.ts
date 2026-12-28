@@ -4,8 +4,9 @@ import { PlayerResearchRegistry } from '@civ-clone/core-science/PlayerResearchRe
 import Advance from '@civ-clone/core-science/Advance';
 import ResearchMultiplier from './ResearchMultiplier';
 /**
- * Whether anyone has gained `AdvanceType` in play (`game.first_discoverer`, set for an advance first given after the
- *  first turn), even a civilization since destroyed. One a civilization started with doesn't count.
+ * Whether `AdvanceType` has a discoverer (`game.first_discoverer`), even a civilization since destroyed: someone has
+ *  gained it in play, and nobody started with it. The original records one only for an advance given after the first
+ *  turn that nobody knows yet (`civ_give_advance`, `civ.cpp:5454`), so one anybody started with never has one.
  */
 export declare const discovered: (
   AdvanceType: typeof Advance,

@@ -11,16 +11,21 @@ const FutureTechnology_1 = require("@civ-clone/base-science-advance-future-techn
 const ResearchMultiplier_1 = require("./ResearchMultiplier");
 const isHuman_1 = require("@civ-clone/civ2-difficulty/isHuman");
 const level_1 = require("@civ-clone/civ2-difficulty/level");
+const startedWith = (playerResearch, AdvanceType) => playerResearch
+    .startingAdvances()
+    .some((advance) => advance instanceof AdvanceType);
 /**
- * Whether anyone has gained `AdvanceType` in play (`game.first_discoverer`, set for an advance first given after the
- *  first turn), even a civilization since destroyed. One a civilization started with doesn't count.
+ * Whether `AdvanceType` has a discoverer (`game.first_discoverer`), even a civilization since destroyed: someone has
+ *  gained it in play, and nobody started with it. The original records one only for an advance given after the first
+ *  turn that nobody knows yet (`civ_give_advance`, `civ.cpp:5454`), so one anybody started with never has one.
  */
-const discovered = (AdvanceType, playerResearchRegistry) => playerResearchRegistry
-    .entries()
-    .some((playerResearch) => playerResearch.completed(AdvanceType) &&
-    !playerResearch
-        .startingAdvances()
-        .some((advance) => advance instanceof AdvanceType));
+const discovered = (AdvanceType, playerResearchRegistry) => {
+    const knowing = playerResearchRegistry
+        .entries()
+        .filter((playerResearch) => playerResearch.completed(AdvanceType));
+    return (knowing.length > 0 &&
+        !knowing.some((playerResearch) => startedWith(playerResearch, AdvanceType)));
+};
 exports.discovered = discovered;
 // On Chieftain, a person's research counts twice towards an advance someone has already discovered, Future Technology
 //  aside (OpenCiv2 `src/auto/city.cpp:4297` `city_add_science`, richardpenman/civ2@49f26ec).
