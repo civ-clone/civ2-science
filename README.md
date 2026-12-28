@@ -27,7 +27,15 @@ under `civ2-science:` ids, with Civ2's numbers from OpenCiv2's reconstruction of
   (civ-clone/web-renderer#1077). Civilization II has no such factor, so this package registers none, and with none in
   force the cost is Civilization II's own, unrounded and unchanged. `Rules/Research/cost`'s `rateMultiplier` asks the
   game's rules for it.
-- **Research:** a city's research goes to its player, but not under Anarchy or in disorder.
+- **Research:** a city's research goes to its player, but not under Anarchy (`city_add_science`). A city in disorder
+  still does its research, unlike in Civilization. `Rules/Research/ResearchMultiplier` multiplies it on the way
+  (`lib/researchMultiplier` asks the game's rules for them all): here, by 2 for a person on Chieftain towards an advance
+  someone has discovered, Future Technology aside. civ2-city's doubles a computer player's that is behind in the space
+  race.
+- **Philosophy:** the first civilization to learn it, by any means but starting with it, gets an advance free
+  (`lib/philosophy`): the next they choose to research, or what they were researching, when their cities next add to it.
+  It's saved as a `PendingEffect` under `RuleIds.PHILOSOPHY` until then. In a game from before this rule, nobody gets one
+  once anyone knows Philosophy.
 - **Capture:** taking a city takes one of its owner's advances (never a Future Technology), chosen by the captor's
   client.
 - **Fundamentalism** (`city_split_trade`):
@@ -47,8 +55,6 @@ under `civ2-science:` ids, with Civ2's numbers from OpenCiv2's reconstruction of
   ahead, and paid 1.5 to 2.3 times as much for each advance from 20 advances on at King.
 - **Advances given before the first turn** (the start balancing's) count towards the advances gained. Civ2 doesn't
   count them in `num_advances`, which the cost and the hidden choice use.
-- **Disorder:** OpenCiv2 shows no zeroing of a disordered city's science (survey Q33). This keeps Civilization's rule.
 - **`advanceValue`** has only the terms that need the advances. The unit terms (expansion by sea), the tribes'
   preferences and the city, wonder and human-lead terms come with the packages they need.
-- **Not yet:** Philosophy, the Chieftain and space-race doubling of science, and the hidden choice in scenarios. The
-  Great Library and Darwin's Voyage are civ2-wonder's, and Barracks sold on Gunpowder civ2-city-improvement's.
+- **Not yet:** the hidden choice in scenarios. The Great Library and Darwin's Voyage are civ2-wonder's, and Barracks sold on Gunpowder civ2-city-improvement's.

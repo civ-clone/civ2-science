@@ -1,4 +1,8 @@
 import {
+  PendingEffectRegistry,
+  instance as pendingEffectRegistryInstance,
+} from '@civ-clone/core-pending-effect';
+import {
   PlayerGovernmentRegistry,
   instance as playerGovernmentRegistryInstance,
 } from '@civ-clone/core-government/PlayerGovernmentRegistry';
@@ -17,34 +21,47 @@ import Effect from '@civ-clone/core-rule/Effect';
 import ProcessYield from '@civ-clone/core-city/Rules/ProcessYield';
 import { Research } from '../../Yields';
 import Yield from '@civ-clone/core-yield/Yield';
-import { addResearch } from '@civ-clone/base-science-research/lib/progress';
 import governedBy from '@civ-clone/base-government-change/lib/governedBy';
-import inCivilDisorder from '@civ-clone/base-city-happiness/lib/civilDisorder';
+import researchMultiplier from '../../lib/researchMultiplier';
+import { spendFreeAdvance } from '../../lib/philosophy';
 
 export const getRules: (
   playerResearchRegistry?: PlayerResearchRegistry,
   ruleRegistry?: RuleRegistry,
-  playerGovernmentRegistry?: PlayerGovernmentRegistry
+  playerGovernmentRegistry?: PlayerGovernmentRegistry,
+  pendingEffectRegistry?: PendingEffectRegistry
 ) => ProcessYield[] = (
   playerResearchRegistry: PlayerResearchRegistry = playerResearchRegistryInstance,
   ruleRegistry: RuleRegistry = ruleRegistryInstance,
-  playerGovernmentRegistry: PlayerGovernmentRegistry = playerGovernmentRegistryInstance
+  playerGovernmentRegistry: PlayerGovernmentRegistry = playerGovernmentRegistryInstance,
+  pendingEffectRegistry: PendingEffectRegistry = pendingEffectRegistryInstance
 ): ProcessYield[] => [
   new ProcessYield(
     'civ2-science:city/process-yield/add-research',
     new Criterion((cityYield: Yield): boolean => cityYield instanceof Research),
-    // A city in disorder adds no research, as in Civilization. OpenCiv2 shows no zeroing of a disordered city's
-    //  science (`city_add_science`), so this is open: M2 survey question Q33.
-    new Criterion(
-      (cityYield: Yield, city: City, yields: Yield[]) =>
-        !inCivilDisorder(city, yields, ruleRegistry)
-    ),
+    // A city in disorder still does its research: `city_add_science` asks only about Anarchy.
     // Under Anarchy no research is added (OpenCiv2 `src/auto/city.cpp` `city_add_science`, richardpenman/civ2@49f26ec).
     new Criterion(
       (cityYield: Yield, city: City): boolean =>
         !governedBy(city.player(), [Anarchy], playerGovernmentRegistry)
     ),
-    new Effect(addResearch(playerResearchRegistry))
+    // Multiplied as the `ResearchMultiplier` rules say (`city_add_science`, `city.cpp:4297`), then given to the player,
+    //  who may be owed Philosophy's advance (`civ_add_research_points`, `civ.cpp:6349`).
+    new Effect((cityYield: Yield, city: City): void => {
+      const playerResearch = playerResearchRegistry.getByPlayer(city.player()),
+        research = cityYield.clone() as Research,
+        points = cityYield.value();
+
+      research.add(
+        points * (researchMultiplier(ruleRegistry, playerResearch) - 1),
+        'ResearchMultiplier'
+      );
+      playerResearch.add(research);
+
+      if (points > 0) {
+        spendFreeAdvance(playerResearch, pendingEffectRegistry);
+      }
+    })
   ),
 ];
 
