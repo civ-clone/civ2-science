@@ -9,10 +9,15 @@ import captured from './Rules/City/captured';
 import cityYield from './Rules/City/yield';
 import complete from './Rules/Research/complete';
 import cost from './Rules/Research/cost';
+import multiplier from './Rules/Research/multiplier';
 import processYield from './Rules/City/process-yield';
 import requiresAdvances from './Requirements';
 import started from './Rules/Research/started';
 import turnStart from './Rules/Player/turn-start';
+import {
+  philosophyCompleteRules,
+  philosophyStartedRules,
+} from './lib/philosophy';
 import { Game, defaultGame } from '@civ-clone/core-game';
 
 export const register = (game: Game): void => {
@@ -29,7 +34,21 @@ export const register = (game: Game): void => {
       game.playerWorlds,
       game.rules
     ),
-    ...processYield(game.playerResearch, game.rules, game.playerGovernments)
+    ...multiplier(game.difficulty, game.clients, game.playerResearch),
+    ...philosophyCompleteRules(
+      game.playerResearch,
+      game.pendingEffects,
+      game.turn,
+      game.players,
+      game.clients
+    ),
+    ...philosophyStartedRules(game.pendingEffects),
+    ...processYield(
+      game.playerResearch,
+      game.rules,
+      game.playerGovernments,
+      game.pendingEffects
+    )
   );
 
   // Which advances a player can research, from the entries in `Requirements`, so a plugin can change an entry and its

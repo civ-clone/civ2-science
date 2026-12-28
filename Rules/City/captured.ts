@@ -18,6 +18,7 @@ import Effect from '@civ-clone/core-rule/Effect';
 import Player from '@civ-clone/core-player/Player';
 import isBarbarian from '@civ-clone/base-civilization-barbarian/isBarbarian';
 import { instance as rngInstance } from '@civ-clone/core-random';
+import { whileTakingFrom } from '../../lib/philosophy';
 
 declare global {
   interface ChoiceMetaDataMap {
@@ -40,7 +41,20 @@ export const getRules = (
         !isBarbarian(capturingPlayer) && !isBarbarian(player)
     ),
     new Criterion(hasAdvanceToTake(playerResearchRegistry)),
-    new Effect(takeAdvance(playerResearchRegistry, clientRegistry))
+    new Effect(
+      (
+        capturedCity: City,
+        capturingPlayer: Player,
+        player: Player
+      ): Promise<void> =>
+        whileTakingFrom(playerResearchRegistry.getByPlayer(player), () =>
+          takeAdvance(playerResearchRegistry, clientRegistry)(
+            capturedCity,
+            capturingPlayer,
+            player
+          )
+        )
+    )
   ),
 ];
 
