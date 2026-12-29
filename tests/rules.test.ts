@@ -16,6 +16,7 @@ import ProcessYield from '@civ-clone/core-city/Rules/ProcessYield';
 import { Research } from '../Yields';
 import RuleRegistry from '@civ-clone/core-rule/RuleRegistry';
 import captured from '../Rules/City/captured';
+import { takingAdvance } from '../lib/takingAdvance';
 import { expect } from 'chai';
 import processYield from '../Rules/City/process-yield';
 
@@ -87,7 +88,7 @@ describe('City.captured', (): void => {
       );
     };
 
-    return { capture, captorResearch, ownerResearch };
+    return { capture, captorResearch, city, ownerResearch };
   };
 
   it("takes one of the city's owner's advances", async (): Promise<void> => {
@@ -98,6 +99,24 @@ describe('City.captured', (): void => {
     await capture();
 
     expect(captorResearch.completed(Alphabet)).true;
+  });
+
+  it('says while the choice is open, for the rules that wait for it', async (): Promise<void> => {
+    const { capture, captorResearch, city, ownerResearch } = setUp();
+
+    expect(takingAdvance(city)).equal(null);
+    ownerResearch.addAdvance(Alphabet);
+
+    const captured = capture(),
+      pending = takingAdvance(city);
+
+    expect(pending).not.equal(null);
+    expect(captorResearch.completed(Alphabet)).false;
+    await pending;
+    expect(captorResearch.completed(Alphabet)).true;
+
+    await captured;
+    expect(takingAdvance(city)).equal(null);
   });
 
   it('never takes a Future Technology', async (): Promise<void> => {
